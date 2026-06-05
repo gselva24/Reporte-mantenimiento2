@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#042C53">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Reporte de Mantenimiento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue-50: #E6F1FB; --blue-100: #B5D4F4; --blue-600: #185FA5;
+    --blue-800: #0C447C; --blue-900: #042C53;
+    --gray-50: #F1EFE8; --gray-100: #D3D1C7; --gray-200: #B4B2A9;
+    --gray-600: #5F5E5A; --gray-800: #444441;
+    --green-50: #EAF3DE; --green-600: #3B6D11; --green-800: #27500A;
+    --amber-50: #FAEEDA; --amber-200: #FAC775; --amber-600: #854F0B;
+    --red-50: #FCEBEB; --red-600: #A32D2D;
+  }
+
+  html, body {
+    height: 100%;
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: #f0ede8;
+    color: #1a1a1a;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ── Layout shell ── */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    max-width: 600px;
+    margin: 0 auto;
+    background: #f8f7f4;
+  }
+
+  /* ── Header ── */
+  .app-header {
+    background: var(--blue-900);
+    padding: 20px 20px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .app-header .logo {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--blue-100);
+    margin-bottom: 4px;
+  }
+
+  .app-header h1 {
+    font-size: 17px;
+    font-weight: 600;
+    color: white;
+    margin-bottom: 14px;
+  }
+
+  /* ── Progress ── */
+  .progress-bar {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .step-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+  }
+
+  .step-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.4);
+    flex-shrink: 0;
+    transition: all 0.3s ease;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .step-dot.active { background: white; border-color: white; color: var(--blue-900); }
+  .step-dot.done   { background: var(--blue-600); border-color: var(--blue-600); color: white; }
+
+  .step-line-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    padding-top: 13px;
+  }
+
+  .step-line {
+    width: 100%;
+    height: 1.5px;
+    background: rgba(255,255,255,0.15);
+    transition: background 0.3s ease;
+  }
+
+  .step-line.done { background: var(--blue-600); }
+
+  .step-label {
+    font-size: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: rgba(255,255,255,0.35);
+    text-align: center;
+    margin-top: 5px;
+    font-family: 'IBM Plex Mono', monospace;
+    line-height: 1.2;
+  }
+
+  .step-label.active { color: white; }
+  .step-label.done   { color: var(--blue-100); }
+
+  /* ── Scrollable content ── */
+  .form-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 24px 20px;
+    /* Extra bottom padding so content doesn't hide behind sticky button */
+    padding-bottom: 100px;
+  }
+
+  /* ── Sticky bottom button ── */
+  .btn-sticky-wrap {
+    position: sticky;
+    bottom: 0;
+    background: #f8f7f4;
+    padding: 12px 20px 20px;
+    border-top: 1px solid rgba(0,0,0,0.07);
+    z-index: 10;
+  }
+
+  /* ── Step panels ── */
+  .step-panel { display: none; }
+  .step-panel.active {
+    display: block;
+    animation: fadeIn 0.22s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-heading {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--blue-600);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-family: 'IBM Plex Mono', monospace;
+    margin-bottom: 4px;
+  }
+
+  .step-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 22px;
+    line-height: 1.25;
+  }
+
+  /* ── Form fields ── */
+  .field-group { margin-bottom: 18px; }
+
+  .field-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--gray-600);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 7px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .field-input {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1.5px solid rgba(0,0,0,0.12);
+    border-radius: 10px;
+    font-size: 16px; /* 16px prevents iOS zoom */
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: white;
+    color: #1a1a1a;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .field-input:focus {
+    outline: none;
+    border-color: var(--blue-600);
+    box-shadow: 0 0 0 3px rgba(24,95,165,0.12);
+  }
+
+  textarea.field-input {
+    resize: none;
+    line-height: 1.6;
+    min-height: 110px;
+  }
+
+  .error-msg {
+    font-size: 12px;
+    color: var(--red-600);
+    margin-top: 6px;
+    display: none;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* ── Photo zone ── */
+  .photo-zone {
+    border: 2px dashed rgba(0,0,0,0.14);
+    border-radius: 12px;
+    padding: 28px 20px;
+    text-align: center;
+    background: white;
+    position: relative;
+    transition: all 0.2s;
+  }
+
+  .photo-zone.has-photo {
+    border-color: var(--green-600);
+    background: var(--green-50);
+  }
+
+  .photo-zone input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .photo-icon { font-size: 34px; color: var(--gray-200); margin-bottom: 10px; display: block; }
+  .photo-zone.has-photo .photo-icon { color: var(--green-600); }
+  .photo-text { font-size: 14px; color: var(--gray-600); }
+  .photo-zone.has-photo .photo-text { color: var(--green-600); font-weight: 500; }
+  .photo-sub  { font-size: 12px; color: var(--gray-200); margin-top: 4px; }
+  .photo-zone.has-photo .photo-sub { color: var(--green-600); opacity: 0.7; }
+
+  .photo-preview {
+    width: 100%;
+    border-radius: 10px;
+    max-height: 200px;
+    object-fit: cover;
+    margin-top: 14px;
+    display: none;
+  }
+
+  .note {
+    background: var(--amber-50);
+    border-left: 3px solid var(--amber-200);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--amber-600);
+    margin-bottom: 18px;
+    font-family: 'IBM Plex Mono', monospace;
+    line-height: 1.5;
+  }
+
+  /* ── Signature ── */
+  .sig-box {
+    background: white;
+    border: 1.5px solid rgba(0,0,0,0.12);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .sig-header {
+    padding: 9px 14px;
+    background: var(--gray-50);
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+    font-size: 11px;
+    color: var(--gray-600);
+    font-family: 'IBM Plex Mono', monospace;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .sig-clear {
+    font-size: 11px;
+    color: var(--blue-600);
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 3px 8px;
+    border-radius: 4px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sig-clear:active { background: var(--blue-50); }
+
+  canvas#sigCanvas {
+    display: block;
+    width: 100%;
+    height: 150px;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  /* ── Buttons ── */
+  .btn-next {
+    width: 100%;
+    padding: 15px;
+    background: var(--blue-900);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 500;
+    font-family: 'IBM Plex Sans', sans-serif;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-next:active { transform: scale(0.98); }
+  .btn-next:hover  { background: var(--blue-800); }
+  .btn-next.green  { background: var(--green-600); }
+  .btn-next.green:hover { background: var(--green-800); }
+
+  /* ── Summary / Success ── */
+  .success-panel {
+    text-align: center;
+    padding: 12px 0 20px;
+  }
+
+  .success-icon {
+    width: 64px;
+    height: 64px;
+    background: var(--green-50);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 14px;
+  }
+
+  .success-icon i { font-size: 28px; color: var(--green-600); }
+
+  .success-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 6px;
+  }
+
+  .success-sub {
+    font-size: 14px;
+    color: var(--gray-600);
+    margin-bottom: 18px;
+  }
+
+  .timestamp-badge {
+    display: inline-block;
+    background: var(--blue-50);
+    color: var(--blue-800);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    margin-bottom: 22px;
+  }
+
+  .summary-card {
+    background: white;
+    border-radius: 12px;
+    border: 1px solid rgba(0,0,0,0.08);
+    overflow: hidden;
+    margin-bottom: 16px;
+    text-align: left;
+  }
+
+  .summary-row {
+    padding: 11px 16px;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .summary-row:last-child { border-bottom: none; }
+
+  .sum-label {
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--gray-600);
+    min-width: 90px;
+    padding-top: 1px;
+    flex-shrink: 0;
+  }
+
+  .sum-val {
+    font-size: 14px;
+    color: #1a1a1a;
+    line-height: 1.5;
+  }
+
+  .btn-new {
+    width: 100%;
+    padding: 14px;
+    background: white;
+    border: 1.5px solid rgba(0,0,0,0.14);
+    border-radius: 12px;
+    font-size: 15px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    cursor: pointer;
+    color: #1a1a1a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-new:active { background: var(--gray-50); }
+
+  /* ── Desktop adjustments ── */
+  @media (min-width: 600px) {
+    body { padding: 24px 0; }
+    .app-shell {
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 32px rgba(0,0,0,0.12);
+      min-height: auto;
+    }
+    .app-header { padding: 22px 28px 18px; }
+    .form-scroll { padding: 28px 32px 100px; }
+    .btn-sticky-wrap { padding: 14px 32px 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- HEADER + PROGRESS -->
+  <div class="app-header">
+    <div class="logo">MantenimientoPro</div>
+    <h1>Reporte de Mantenimiento</h1>
+    <div class="progress-bar">
+      <div class="step-col">
+        <div class="step-dot active" id="dot1">1</div>
+        <div class="step-label active" id="lbl1">Encargado</div>
+      </div>
+      <div class="step-line-wrap"><div class="step-line" id="line1"></div></div>
+      <div class="step-col">
+        <div class="step-dot" id="dot2">2</div>
+        <div class="step-label" id="lbl2">Tarea</div>
+      </div>
+      <div class="step-line-wrap"><div class="step-line" id="line2"></div></div>
+      <div class="step-col">
+        <div class="step-dot" id="dot3">3</div>
+        <div class="step-label" id="lbl3">Descripción</div>
+      </div>
+      <div class="step-line-wrap"><div class="step-line" id="line3"></div></div>
+      <div class="step-col">
+        <div class="step-dot" id="dot4">4</div>
+        <div class="step-label" id="lbl4">Foto</div>
+      </div>
+      <div class="step-line-wrap"><div class="step-line" id="line4"></div></div>
+      <div class="step-col">
+        <div class="step-dot" id="dot5">5</div>
+        <div class="step-label" id="lbl5">Supervisor</div>
+      </div>
+      <div class="step-line-wrap"><div class="step-line" id="line5"></div></div>
+      <div class="step-col">
+        <div class="step-dot" id="dot6">✓</div>
+        <div class="step-label" id="lbl6">Finalizar</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCROLLABLE FORM CONTENT -->
+  <div class="form-scroll" id="formScroll">
+
+    <!-- STEP 1 -->
+    <div class="step-panel active" id="step1">
+      <div class="step-heading">Paso 1 de 5</div>
+      <div class="step-title">¿Quién realiza el mantenimiento?</div>
+      <div class="field-group">
+        <label class="field-label" for="encargado">Nombre completo del encargado de mantenimiento</label>
+        <input class="field-input" id="encargado" type="text" placeholder="Ej. Carlos Mendoza Ruiz" autocomplete="name" inputmode="text">
+        <div class="error-msg" id="err1">Por favor ingresa tu nombre completo.</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="empleado">Número de empleado (opcional)</label>
+        <input class="field-input" id="empleado" type="text" placeholder="Ej. TEC-042" inputmode="text">
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="step-panel" id="step2">
+      <div class="step-heading">Paso 2 de 5</div>
+      <div class="step-title">¿Cuál fue la tarea realizada?</div>
+      <div class="field-group">
+        <label class="field-label" for="tarea">Nombre de la tarea</label>
+        <input class="field-input" id="tarea" type="text" placeholder="Ej. Revisión de motor eléctrico #3" inputmode="text">
+        <div class="error-msg" id="err2">Por favor describe la tarea realizada.</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="area">Área / Línea de producción</label>
+        <input class="field-input" id="area" type="text" placeholder="Ej. Línea de envasado B" inputmode="text">
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step-panel" id="step3">
+      <div class="step-heading">Paso 3 de 5</div>
+      <div class="step-title">Descripción técnica del trabajo</div>
+      <div class="field-group">
+        <label class="field-label" for="descripcion">Descripción detallada</label>
+        <textarea class="field-input" id="descripcion" rows="5" placeholder="Describe qué se hizo, qué se encontró, materiales usados, observaciones importantes..."></textarea>
+        <div class="error-msg" id="err3">Por favor escribe una descripción del trabajo realizado.</div>
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="step-panel" id="step4">
+      <div class="step-heading">Paso 4 de 5</div>
+      <div class="step-title">Foto del trabajo completado</div>
+      <div class="note">Toma una foto clara del equipo o área donde se realizó el mantenimiento.</div>
+      <div class="field-group">
+        <div class="photo-zone" id="photoZone">
+          <input type="file" accept="image/*" capture="environment" id="photoInput" onchange="handlePhoto(this)">
+          <i class="ti ti-camera photo-icon" aria-hidden="true"></i>
+          <div class="photo-text">Toca para tomar foto o subir imagen</div>
+          <div class="photo-sub">JPG, PNG — máx 10 MB</div>
+        </div>
+        <img id="photoPreview" class="photo-preview" alt="Vista previa de foto adjunta">
+        <div class="error-msg" id="err4">Por favor adjunta una foto del trabajo realizado.</div>
+      </div>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="step-panel" id="step5">
+      <div class="step-heading">Paso 5 de 5</div>
+      <div class="step-title">Validación del supervisor</div>
+      <div class="field-group">
+        <label class="field-label" for="supervisor">Nombre completo del supervisor</label>
+        <input class="field-input" id="supervisor" type="text" placeholder="Ej. Ing. Roberto Salazar" inputmode="text">
+        <div class="error-msg" id="err5a">Por favor ingresa el nombre del supervisor.</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Firma del supervisor</label>
+        <div class="sig-box">
+          <div class="sig-header">
+            <span>Firmar con el dedo o el mouse</span>
+            <button class="sig-clear" onclick="clearSig()" type="button">Borrar</button>
+          </div>
+          <canvas id="sigCanvas" width="600" height="150"></canvas>
+        </div>
+        <div class="error-msg" id="err5b">Por favor recolecta la firma del supervisor.</div>
+      </div>
+    </div>
+
+    <!-- STEP 6 — SUCCESS -->
+    <div class="step-panel" id="step6">
+      <div class="success-panel">
+        <div class="success-icon"><i class="ti ti-circle-check" aria-hidden="true"></i></div>
+        <div class="success-title">¡Reporte guardado!</div>
+        <div class="success-sub">El mantenimiento ha sido registrado exitosamente.</div>
+        <div class="timestamp-badge" id="finalTimestamp"></div>
+      </div>
+      <div class="summary-card" id="summaryCard"></div>
+    </div>
+
+  </div><!-- /form-scroll -->
+
+  <!-- STICKY BUTTON AT BOTTOM -->
+  <div class="btn-sticky-wrap" id="btnWrap">
+    <button class="btn-next" id="mainBtn" onclick="handleBtn()">
+      Continuar <i class="ti ti-arrow-right" aria-hidden="true"></i>
+    </button>
+  </div>
+
+</div><!-- /app-shell -->
+
+<script>
+// ── State ─────────────────────────────────────────────
+let currentStep = 1;
+let photoData = null;
+let sigCanvas, sigCtx, sigDrawing = false;
+
+// ── Progress bar ──────────────────────────────────────
+function updateProgress(step) {
+  for (let i = 1; i <= 6; i++) {
+    const dot  = document.getElementById('dot' + i);
+    const lbl  = document.getElementById('lbl' + i);
+    const line = document.getElementById('line' + i);
+    if (!dot) continue;
+    dot.className  = 'step-dot'   + (i < step ? ' done' : i === step ? ' active' : '');
+    if (lbl)  lbl.className  = 'step-label' + (i < step ? ' done' : i === step ? ' active' : '');
+    if (line) line.className = 'step-line'  + (i < step ? ' done' : '');
+  }
+}
+
+function showStep(n) {
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+  const panel = document.getElementById('step' + n);
+  if (panel) panel.classList.add('active');
+  updateProgress(n);
+  currentStep = n;
+  // Scroll content area to top
+  document.getElementById('formScroll').scrollTop = 0;
+  // Update button label
+  const btn = document.getElementById('mainBtn');
+  const wrap = document.getElementById('btnWrap');
+  if (n === 6) {
+    wrap.style.display = 'none';
+  } else {
+    wrap.style.display = '';
+  }
+  if (n === 5) {
+    btn.className = 'btn-next green';
+    btn.innerHTML = '<i class="ti ti-check" aria-hidden="true"></i> Finalizar y guardar reporte';
+  } else {
+    btn.className = 'btn-next';
+    btn.innerHTML = 'Continuar <i class="ti ti-arrow-right" aria-hidden="true"></i>';
+  }
+}
+
+// ── Button handler ────────────────────────────────────
+function handleBtn() {
+  if (currentStep === 1) {
+    const v = document.getElementById('encargado').value.trim();
+    if (!v) { document.getElementById('err1').style.display = 'block'; return; }
+    document.getElementById('err1').style.display = 'none';
+  }
+  if (currentStep === 2) {
+    const v = document.getElementById('tarea').value.trim();
+    if (!v) { document.getElementById('err2').style.display = 'block'; return; }
+    document.getElementById('err2').style.display = 'none';
+  }
+  if (currentStep === 3) {
+    const v = document.getElementById('descripcion').value.trim();
+    if (!v) { document.getElementById('err3').style.display = 'block'; return; }
+    document.getElementById('err3').style.display = 'none';
+  }
+  if (currentStep === 4) {
+    if (!photoData) { document.getElementById('err4').style.display = 'block'; return; }
+    document.getElementById('err4').style.display = 'none';
+  }
+  if (currentStep === 5) {
+    const sup = document.getElementById('supervisor').value.trim();
+    if (!sup) { document.getElementById('err5a').style.display = 'block'; return; }
+    document.getElementById('err5a').style.display = 'none';
+    if (isCanvasBlank(sigCanvas)) { document.getElementById('err5b').style.display = 'block'; return; }
+    document.getElementById('err5b').style.display = 'none';
+    finishReport();
+    return;
+  }
+  showStep(currentStep + 1);
+}
+
+// ── Photo ─────────────────────────────────────────────
+function handlePhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    photoData = e.target.result;
+    const preview = document.getElementById('photoPreview');
+    preview.src = photoData;
+    preview.style.display = 'block';
+    const zone = document.getElementById('photoZone');
+    zone.classList.add('has-photo');
+    zone.querySelector('.photo-text').textContent = '✓ Foto adjuntada correctamente';
+    zone.querySelector('.photo-sub').textContent = file.name;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── Signature ─────────────────────────────────────────
+function initSig() {
+  sigCanvas = document.getElementById('sigCanvas');
+  sigCtx = sigCanvas.getContext('2d');
+  sigCtx.strokeStyle = '#042C53';
+  sigCtx.lineWidth = 2.5;
+  sigCtx.lineCap = 'round';
+  sigCtx.lineJoin = 'round';
+
+  function pos(e) {
+    const r = sigCanvas.getBoundingClientRect();
+    const sx = sigCanvas.width  / r.width;
+    const sy = sigCanvas.height / r.height;
+    const s  = e.touches ? e.touches[0] : e;
+    return { x: (s.clientX - r.left) * sx, y: (s.clientY - r.top) * sy };
+  }
+
+  sigCanvas.addEventListener('mousedown',  e => { sigDrawing = true; const p = pos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); });
+  sigCanvas.addEventListener('mousemove',  e => { if (!sigDrawing) return; const p = pos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); });
+  sigCanvas.addEventListener('mouseup',    () => sigDrawing = false);
+  sigCanvas.addEventListener('mouseleave', () => sigDrawing = false);
+  sigCanvas.addEventListener('touchstart', e => { e.preventDefault(); sigDrawing = true; const p = pos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); }, { passive: false });
+  sigCanvas.addEventListener('touchmove',  e => { e.preventDefault(); if (!sigDrawing) return; const p = pos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); }, { passive: false });
+  sigCanvas.addEventListener('touchend',   () => sigDrawing = false);
+}
+
+function clearSig() {
+  if (sigCtx) sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+}
+
+function isCanvasBlank(canvas) {
+  const d = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+  for (let i = 3; i < d.length; i += 4) { if (d[i] > 0) return false; }
+  return true;
+}
+
+// ── Finish ────────────────────────────────────────────
+function finishReport() {
+  const now  = new Date();
+  const opts = { timeZone: 'America/El_Salvador', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false };
+  const stamp = now.toLocaleString('es-SV', opts);
+
+  document.getElementById('finalTimestamp').textContent = stamp;
+
+  const data = {
+    encargado:   document.getElementById('encargado').value.trim(),
+    empleado:    document.getElementById('empleado').value.trim(),
+    tarea:       document.getElementById('tarea').value.trim(),
+    area:        document.getElementById('area').value.trim(),
+    descripcion: document.getElementById('descripcion').value.trim(),
+    supervisor:  document.getElementById('supervisor').value.trim(),
+    fecha:       stamp
+  };
+
+  // ── GOOGLE DRIVE INTEGRATION ──────────────────────────────────────────────
+  // Descomenta y configura el bloque de abajo cuando tengas tu Apps Script URL.
+  // Reemplaza APPS_SCRIPT_URL con la URL de tu deployment de Google Apps Script.
+  //
+  // const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/TU_ID_AQUI/exec';
+  //
+  // const payload = {
+  //   ...data,
+  //   fotoBase64: photoData,
+  //   firmaBase64: sigCanvas.toDataURL()
+  // };
+  //
+  // fetch(APPS_SCRIPT_URL, {
+  //   method: 'POST',
+  //   headers: { 'Content-Type': 'application/json' },
+  //   body: JSON.stringify(payload)
+  // })
+  // .then(r => r.json())
+  // .then(result => console.log('Guardado en Drive:', result))
+  // .catch(err  => console.error('Error al guardar:', err));
+  // ─────────────────────────────────────────────────────────────────────────
+
+  const rows = [
+    ['Encargado',    data.encargado + (data.empleado ? ' · ' + data.empleado : '')],
+    ['Área',         data.area || '—'],
+    ['Tarea',        data.tarea],
+    ['Descripción',  data.descripcion],
+    ['Supervisor',   data.supervisor],
+    ['Fecha y hora', data.fecha],
+    ['Foto',         '✓ Adjunta'],
+    ['Firma',        '✓ Recolectada'],
+  ];
+
+  document.getElementById('summaryCard').innerHTML = rows.map(([l, v]) => `
+    <div class="summary-row">
+      <div class="sum-label">${l}</div>
+      <div class="sum-val">${escHtml(v)}</div>
+    </div>
+  `).join('');
+
+  // Add a "new report" button inside step6 content area
+  const s6 = document.getElementById('step6');
+  if (!s6.querySelector('.btn-new')) {
+    const btn = document.createElement('button');
+    btn.className = 'btn-new';
+    btn.innerHTML = '<i class="ti ti-plus" aria-hidden="true"></i> Nuevo reporte';
+    btn.onclick = resetForm;
+    s6.appendChild(btn);
+  }
+
+  showStep(6);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Reset ─────────────────────────────────────────────
+function resetForm() {
+  ['encargado','empleado','tarea','area','descripcion','supervisor'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  photoData = null;
+  const preview = document.getElementById('photoPreview');
+  preview.style.display = 'none';
+  preview.src = '';
+  const zone = document.getElementById('photoZone');
+  zone.classList.remove('has-photo');
+  zone.querySelector('.photo-text').textContent = 'Toca para tomar foto o subir imagen';
+  zone.querySelector('.photo-sub').textContent = 'JPG, PNG — máx 10 MB';
+  document.getElementById('photoInput').value = '';
+  clearSig();
+  document.querySelectorAll('.error-msg').forEach(e => e.style.display = 'none');
+  showStep(1);
+}
+
+// ── Init ──────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  initSig();
+  showStep(1);
+});
+</script>
+</body>
+</html>
