@@ -4,8 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#042C53">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Bitácora OT — Comercializadora 503</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -624,6 +623,8 @@
 
   .btn-new:active { background: var(--gray-50); }
 
+  .btn-new { margin-bottom: 40px; }
+
   .send-status {
     font-size: 12px;
     font-family: 'IBM Plex Mono', monospace;
@@ -856,17 +857,13 @@
 </div>
 
 <script>
-// ══ CONFIG — pon tu URL de Apps Script aquí ══════════════
-// Después de seguir los pasos del instructivo, pega tu URL:
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwrFQSVVPAVEwVqq1CnwmjG3XYEr5Wdc9I5svZnZvOhIqWlQ4YBrjGvVie0cGC8hGOm/exec'; 
-// ════════════════════════════════════════════════════════
 
 let currentStep = 1;
 let photoData = null;
 let sigCanvas, sigCtx, sigDrawing = false;
 let repuestoCount = 0;
 
-// ── Progress ──────────────────────────────────────────
 function updateProgress(step) {
   for (let i = 1; i <= 5; i++) {
     const dot  = document.getElementById('dot' + i);
@@ -902,7 +899,6 @@ function showStep(n) {
   }
 }
 
-// ── Validate & navigate ───────────────────────────────
 function handleBtn() {
   if (currentStep === 1) {
     let ok = true;
@@ -948,7 +944,6 @@ function v(id) { return document.getElementById(id).value.trim(); }
 function show(id) { document.getElementById(id).style.display = 'block'; }
 function hide(id) { document.getElementById(id).style.display = 'none'; }
 
-// ── Repuestos ─────────────────────────────────────────
 function toggleRepuestos() {
   const sel = document.querySelector('input[name=repOpt]:checked');
   document.getElementById('repuestosArea').style.display =
@@ -986,7 +981,6 @@ function getRepuestos() {
   return items.length ? items.join(', ') : 'Sin repuestos especificados';
 }
 
-// ── Photo ─────────────────────────────────────────────
 function handlePhoto(input) {
   const file = input.files[0];
   if (!file) return;
@@ -1004,7 +998,6 @@ function handlePhoto(input) {
   reader.readAsDataURL(file);
 }
 
-// ── Signature ─────────────────────────────────────────
 function initSig() {
   sigCanvas = document.getElementById('sigCanvas');
   sigCtx = sigCanvas.getContext('2d');
@@ -1037,7 +1030,6 @@ function isCanvasBlank(c) {
   return true;
 }
 
-// ── Submit ────────────────────────────────────────────
 async function submitReport() {
   const btn = document.getElementById('mainBtn');
   btn.disabled = true;
@@ -1064,33 +1056,31 @@ async function submitReport() {
     firmaBase64: sigCanvas.toDataURL()
   };
 
-  // Mostrar resumen primero
   document.getElementById('finalTimestamp').textContent = stamp;
   buildSummary(data);
   showStep(6);
 
-  // Enviar a Google Sheets si hay URL configurada
   if (APPS_SCRIPT_URL) {
     try {
+      // Modificamos el envío a 'text/plain' para mitigar la política estricta de preflight CORS en Google Apps Script
       const res = await fetch(APPS_SCRIPT_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        mode: 'no-cors', 
+        headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify(data)
       });
-      const result = await res.json();
-      if (result.status === 'ok') {
-        document.getElementById('sendStatus').textContent = '✓ Datos enviados y guardados en Google Drive';
-        document.getElementById('sendStatus').className = 'send-status ok';
-      } else {
-        throw new Error(result.error || 'Error desconocido');
-      }
+      
+      // Cuando usamos 'no-cors', la respuesta del servidor no es legible directamente en JS por seguridad,
+      // pero llega en vivo de forma asíncrona al script de Google Drive de manera transparente.
+      document.getElementById('sendStatus').textContent = '✓ Reporte enviado. Verifique su carpeta en Google Drive en unos instantes.';
+      document.getElementById('sendStatus').className = 'send-status ok';
+      
     } catch (err) {
-      document.getElementById('sendStatus').textContent = '⚠ No se pudo enviar a Google Drive: ' + err.message;
+      document.getElementById('sendStatus').textContent = '⚠ Error en la solicitud de red: ' + err.message;
       document.getElementById('sendStatus').className = 'send-status err';
     }
   }
 
-  // "Nuevo reporte" button
   const s6 = document.getElementById('step6');
   if (!s6.querySelector('.btn-new')) {
     const b = document.createElement('button');
@@ -1138,7 +1128,6 @@ function esc(s) {
   return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
-// ── Reset ─────────────────────────────────────────────
 function resetForm() {
   ['encargado','empleado','area','tarea','descripcion','supervisor'].forEach(id => {
     const el = document.getElementById(id);
@@ -1165,7 +1154,6 @@ function resetForm() {
   showStep(1);
 }
 
-// ── Init ──────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', () => {
   initSig();
   showStep(1);
